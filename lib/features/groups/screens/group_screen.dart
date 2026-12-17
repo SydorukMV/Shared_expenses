@@ -5,7 +5,9 @@ import '../../../core/constants/app_spacing.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/snackbars.dart';
 import '../../../domain/group_summary.dart';
+import '../bloc/group_form_bloc.dart';
 import '../bloc/groups_bloc.dart';
 import '../widgets/group_expenses_tab.dart';
 import '../widgets/group_members_tab.dart';
@@ -39,6 +41,25 @@ class _GroupScreenState extends State<GroupScreen>
 
   @override
   Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) => GroupFormBloc(
+        groupsRepository: context.read(),
+        usersRepository: context.read(),
+      ),
+      child: BlocListener<GroupFormBloc, GroupFormState>(
+        listener: (context, state) {
+          if (state is GroupFormSuccess) {
+            showAppSnackBar(context, 'Учасника додано до групи');
+          } else if (state is GroupFormFailure) {
+            showAppSnackBar(context, state.message, isError: true);
+          }
+        },
+        child: _buildContent(),
+      ),
+    );
+  }
+
+  Widget _buildContent() {
     return BlocBuilder<GroupsBloc, GroupsState>(
       buildWhen: (previous, current) =>
           current.summaryById(widget.groupId) != null,

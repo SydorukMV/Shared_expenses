@@ -1,11 +1,12 @@
+import '../models/app_user.dart';
 import '../models/expense.dart';
 import '../models/expense_group.dart';
 import '../models/settlement.dart';
 
 abstract interface class GroupsRepository {
-  Stream<List<ExpenseGroup>> watchGroups();
+  Stream<List<ExpenseGroup>> watchGroups(String userId);
 
-  Stream<List<Expense>> watchExpenses();
+  Stream<List<Expense>> watchExpenses(String userId);
 
   Future<void> saveGroup(ExpenseGroup group);
 
@@ -15,5 +16,7 @@ abstract interface class GroupsRepository {
 
   Future<void> saveExpense(Expense expense);
 
-  Future<void> deleteExpense(String expenseId);
+  Future<void> deleteExpense(Expense expense);
+
+  Future<void> updateMemberProfile(AppUser user);
 }

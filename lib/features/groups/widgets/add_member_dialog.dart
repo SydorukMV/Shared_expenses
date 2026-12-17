@@ -79,7 +79,10 @@ class _AddMemberDialogState extends State<_AddMemberDialog> {
           textInputAction: TextInputAction.done,
           decoration: const InputDecoration(
             labelText: 'Email або ім\'я',
-            helperText: 'Зареєстрованих користувачів додавайте за email — вони отримають запрошення',
+            helperText:
+                'Зареєстровані користувачі, додані за email, побачать групу '
+                'у своєму списку',
+            helperMaxLines: 2,
           ),
           validator: (value) => validateNewMember(value, widget.existing),
           onFieldSubmitted: (_) => _submit(),

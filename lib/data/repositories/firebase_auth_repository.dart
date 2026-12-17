@@ -71,6 +71,7 @@ class FirebaseAuthRepository implements AuthRepository {
       fullName: user.displayName ?? '',
       email: user.email ?? '',
       photoUrl: user.photoURL,
+      createdAt: user.metadata.creationTime,
     );
   }
 }

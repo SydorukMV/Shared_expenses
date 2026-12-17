@@ -28,6 +28,13 @@ final class ProfilePhotoSubmitted extends ProfileEvent {
   final String source;
 }
 
+final class ProfilePhotoUploadRequested extends ProfileEvent {
+  const ProfilePhotoUploadRequested(this.bytes, {required this.source});
+
+  final Uint8List bytes;
+  final String source;
+}
+
 final class ProfilePasswordSubmitted extends ProfileEvent {
   const ProfilePasswordSubmitted({
     required this.currentPassword,

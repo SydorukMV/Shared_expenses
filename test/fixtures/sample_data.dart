@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-import 'models/expense.dart';
-import 'models/expense_category.dart';
-import 'models/expense_group.dart';
-import 'models/member.dart';
-import 'models/settlement.dart';
-import 'models/split_method.dart';
+import 'package:shared_expenses/data/models/expense.dart';
+import 'package:shared_expenses/data/models/expense_category.dart';
+import 'package:shared_expenses/data/models/expense_group.dart';
+import 'package:shared_expenses/data/models/member.dart';
+import 'package:shared_expenses/data/models/settlement.dart';
+import 'package:shared_expenses/data/models/split_method.dart';
 
-abstract final class MockData {
+abstract final class SampleData {
   static const _taras = Member(
     id: 'taras',
     name: 'Тарас Бондар',

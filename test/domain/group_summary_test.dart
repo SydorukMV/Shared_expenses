@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_expenses/data/mock_data.dart';
+import '../fixtures/sample_data.dart';
 import 'package:shared_expenses/data/models/member.dart';
 import 'package:shared_expenses/domain/group_summary.dart';
 
 void main() {
   const me = Member(id: 'me', name: 'Олена Коваль');
-  final data = MockData.seed(me);
+  final data = SampleData.seed(me);
 
   GroupSummary summaryOf(String groupId) => GroupSummary.calculate(
     data.groups.firstWhere((group) => group.id == groupId),

@@ -7,11 +7,13 @@ final class GroupsState extends Equatable {
     this.status = GroupsStatus.initial,
     this.currentUserId = '',
     this.summaries = const [],
+    this.message,
   });
 
   final GroupsStatus status;
   final String currentUserId;
   final List<GroupSummary> summaries;
+  final String? message;
 
   bool get isLoading =>
       status == GroupsStatus.initial || status == GroupsStatus.loading;
@@ -41,14 +43,19 @@ final class GroupsState extends Equatable {
     return null;
   }
 
-  GroupsState copyWith({GroupsStatus? status, List<GroupSummary>? summaries}) {
+  GroupsState copyWith({
+    GroupsStatus? status,
+    List<GroupSummary>? summaries,
+    String? message,
+  }) {
     return GroupsState(
       status: status ?? this.status,
       currentUserId: currentUserId,
       summaries: summaries ?? this.summaries,
+      message: message,
     );
   }
 
   @override
-  List<Object?> get props => [status, currentUserId, summaries];
+  List<Object?> get props => [status, currentUserId, summaries, message];
 }

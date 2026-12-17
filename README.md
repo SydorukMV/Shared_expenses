@@ -13,6 +13,7 @@
 | 3 | Базова структура застосунку та основні екрани без бізнес-логіки |
 | 4 | Firebase: Authentication, Analytics, Crashlytics; валідація форм |
 | 5 | BLoC, екрани груп і витрат, фільтри, SharedPreferences |
+| 6 | Cloud Firestore, правила доступу, BLoC форм, Supabase Storage для фото |
 
 Автентифікація працює через Firebase Authentication (email і пароль):
 реєстрація, вхід, відновлення пароля через електронну пошту, відновлення
@@ -20,12 +21,36 @@
 або власне посилання) і зміна пароля.
 
 Стан застосунку керується через `flutter_bloc`: `AuthBloc`, `LoginBloc`,
-`RegisterBloc`, `ProfileBloc`, `GroupsBloc`, `ExpensesBloc` і `ThemeCubit`.
-Групи, учасники, витрати й погашення боргів поки зберігаються в пам'яті
-(`MockGroupsRepository` з даними `lib/data/mock_data.dart`), але всі CRUD-
-операції, розрахунок часток, балансів і мінімального списку боргів уже
-працюють. Тема оформлення та email останнього входу зберігаються на
-пристрої через `shared_preferences`.
+`RegisterBloc`, `ProfileBloc`, `GroupsBloc`, `ExpensesBloc`,
+`GroupFormBloc`, `ExpenseFormBloc` і `ThemeCubit`.
+
+Групи, учасники, витрати й погашення боргів зберігаються в Cloud Firestore:
+
+```
+users/{uid}                          профіль: ім'я, email, фото
+groups/{groupId}                     назва, категорія, власник, memberIds, members
+groups/{groupId}/expenses/{id}       витрати групи
+groups/{groupId}/settlements/{id}    погашені борги
+```
+
+Правила доступу описані у `firestore.rules`: групу та її витрати бачать і
+змінюють лише учасники, видаляє групу лише власник. Розгортання правил:
+
+```
+firebase deploy --only firestore
+```
+
+Фото профілю завантажуються в публічний bucket `avatars` Supabase Storage
+(JPEG або PNG до 5 МБ, кожен користувач у власній папці). Тема оформлення та
+email останнього входу зберігаються на пристрої через `shared_preferences`.
+
+Для локальної перевірки можна запустити емулятори Firebase і зібрати
+застосунок з параметром `FIREBASE_EMULATOR_HOST`:
+
+```
+firebase emulators:start --only auth,firestore
+flutter run -d chrome --dart-define=FIREBASE_EMULATOR_HOST=127.0.0.1
+```
 
 ## Структура `lib/`
 
@@ -35,6 +60,7 @@ lib/
 ├── app.dart             RepositoryProvider/BlocProvider, MaterialApp
 ├── firebase_options.dart конфігурація FlutterFire
 ├── core/                спільний код
+│   ├── config/          параметри Supabase
 │   ├── constants/       відступи, готові фото профілю
 │   ├── routes/          іменовані маршрути з аргументами
 │   ├── services/        AnalyticsService
@@ -43,8 +69,7 @@ lib/
 │   └── widgets/         перевикористовувані віджети
 ├── data/
 │   ├── models/          користувач, учасник, група, витрата, платіж
-│   ├── repositories/    автентифікація, профіль, групи, налаштування
-│   └── mock_data.dart   тестові дані груп і витрат
+│   ├── repositories/    Firebase Auth, Firestore, Supabase Storage, налаштування
 ├── domain/              розрахунок часток, балансів і боргів
 └── features/            екрани та BLoC за функціональними розділами
     ├── auth/            bloc/, screens/

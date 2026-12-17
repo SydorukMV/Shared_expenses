@@ -10,6 +10,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../auth/bloc/auth_bloc.dart';
 import '../../settings/theme_cubit.dart';
 import '../../settings/theme_mode_sheet.dart';
+import '../bloc/profile_bloc.dart';
 import '../widgets/current_user_builder.dart';
 import '../widgets/photo_options_sheet.dart';
 
@@ -45,12 +46,28 @@ class ProfileScreen extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
             Center(
-              child: UserAvatar(
-                initials: user.initials,
-                photoUrl: user.photoUrl,
-                radius: 48,
-                showCameraBadge: true,
-                onTap: () => showPhotoOptionsSheet(context, user),
+              child: BlocSelector<ProfileBloc, ProfileState, bool>(
+                selector: (state) =>
+                    state.isInProgress(ProfileOperation.photo),
+                builder: (context, isUploading) => Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    UserAvatar(
+                      initials: user.initials,
+                      photoUrl: user.photoUrl,
+                      radius: 48,
+                      showCameraBadge: true,
+                      onTap: isUploading
+                          ? null
+                          : () => showPhotoOptionsSheet(context, user),
+                    ),
+                    if (isUploading)
+                      const SizedBox.square(
+                        dimension: 104,
+                        child: CircularProgressIndicator(strokeWidth: 3),
+                      ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.md),

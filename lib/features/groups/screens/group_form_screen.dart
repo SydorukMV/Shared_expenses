@@ -12,6 +12,7 @@ import '../../../data/models/expense_group.dart';
 import '../../../data/models/member.dart';
 import '../../../domain/group_summary.dart';
 import '../../profile/bloc/profile_bloc.dart';
+import '../bloc/group_form_bloc.dart';
 import '../bloc/groups_bloc.dart';
 import '../widgets/add_member_dialog.dart';
 
@@ -43,6 +44,10 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
   final _memberController = TextEditingController();
   late List<Member> _members;
   late ExpenseCategory _category;
+  late final GroupFormBloc _formBloc = GroupFormBloc(
+    groupsRepository: context.read(),
+    usersRepository: context.read(),
+  );
 
   bool get _isEditing => _summary != null;
 
@@ -71,6 +76,7 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
 
   @override
   void dispose() {
+    _formBloc.close();
     _nameController.dispose();
     _descriptionController.dispose();
     _memberController.dispose();
@@ -100,36 +106,37 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
 
   void _save() {
     if (!_formKey.currentState!.validate()) return;
-    final navigator = Navigator.of(context);
     final name = _nameController.text.trim();
     final description = _descriptionController.text.trim();
     final existing = _summary?.group;
 
-    final group =
-        existing?.copyWith(
-          name: name,
-          description: description,
-          category: _category,
-          members: _members,
-        ) ??
-        ExpenseGroup(
-          id: createUniqueId(),
-          name: name,
-          description: description,
-          category: _category,
-          ownerId: _userId,
-          members: _members,
-          createdAt: DateTime.now(),
-        );
-    context.read<GroupsBloc>().add(GroupSaved(group));
-
     if (existing == null) {
-      showAppSnackBar(context, 'Групу «$name» створено');
-      navigator.pushReplacementNamed(AppRoutes.group, arguments: group.id);
-    } else {
-      showAppSnackBar(context, 'Зміни збережено');
-      navigator.pop();
+      _formBloc.add(
+        GroupCreateRequested(
+          ExpenseGroup(
+            id: createUniqueId(),
+            name: name,
+            description: description,
+            category: _category,
+            ownerId: _userId,
+            members: _members,
+            createdAt: DateTime.now(),
+          ),
+        ),
+      );
+      return;
     }
+    _formBloc.add(
+      GroupUpdateRequested(
+        group: existing.copyWith(
+          name: name,
+          description: description,
+          category: _category,
+          members: _members,
+        ),
+        original: existing,
+      ),
+    );
   }
 
   Future<void> _delete() async {
@@ -144,16 +151,50 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
       confirmLabel: 'Видалити',
     );
     if (!confirmed || !mounted) return;
-    context.read<GroupsBloc>().add(GroupDeleted(group.id));
-    showAppSnackBar(context, 'Групу «${group.name}» видалено');
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    _formBloc.add(GroupDeleteRequested(group));
+  }
+
+  void _onFormStateChanged(BuildContext context, GroupFormState state) {
+    final navigator = Navigator.of(context);
+    switch (state) {
+      case GroupFormSuccess(action: GroupFormAction.create, :final group):
+        showAppSnackBar(context, 'Групу «${group.name}» створено');
+        navigator.pushReplacementNamed(AppRoutes.group, arguments: group.id);
+      case GroupFormSuccess(action: GroupFormAction.update):
+        showAppSnackBar(context, 'Зміни збережено');
+        navigator.pop();
+      case GroupFormSuccess(action: GroupFormAction.delete, :final group):
+        showAppSnackBar(context, 'Групу «${group.name}» видалено');
+        navigator.popUntil((route) => route.isFirst);
+      case GroupFormFailure(:final message):
+        showAppSnackBar(context, message, isError: true);
+      case GroupFormInitial() || GroupFormSubmitting():
+        break;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final ownerId = _summary?.group.ownerId ?? _userId;
+
+    return BlocProvider.value(
+      value: _formBloc,
+      child: BlocConsumer<GroupFormBloc, GroupFormState>(
+        listener: _onFormStateChanged,
+        builder: (context, formState) =>
+            _buildForm(context, formState, ownerId),
+      ),
+    );
+  }
+
+  Widget _buildForm(
+    BuildContext context,
+    GroupFormState formState,
+    String ownerId,
+  ) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final ownerId = _summary?.group.ownerId ?? _userId;
+    final isBusy = formState is GroupFormSubmitting;
 
     return Scaffold(
       appBar: AppBar(
@@ -251,8 +292,8 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
                 labelText: 'Додати учасника',
                 hintText: 'Email або ім\'я',
                 helperText:
-                    'Зареєстрованих користувачів додавайте за email — вони '
-                    'отримають запрошення',
+                    'Зареєстровані користувачі, додані за email, побачать '
+                    'групу у своєму списку',
                 suffixIcon: IconButton(
                   tooltip: 'Додати',
                   icon: Icon(Icons.person_add, color: colors.primary),
@@ -266,7 +307,10 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
           const SizedBox(height: AppSpacing.xl),
           PrimaryButton(
             label: _isEditing ? 'Зберегти зміни' : 'Створити групу',
-            onPressed: _save,
+            isLoading:
+                formState.isSubmitting(GroupFormAction.create) ||
+                formState.isSubmitting(GroupFormAction.update),
+            onPressed: isBusy ? null : _save,
           ),
           if (_isEditing && ownerId == _userId) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -277,8 +321,13 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
                 foregroundColor: colors.error,
                 side: BorderSide(color: colors.error),
               ),
-              onPressed: _delete,
-              icon: const Icon(Icons.delete),
+              onPressed: isBusy ? null : _delete,
+              icon: formState.isSubmitting(GroupFormAction.delete)
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.delete),
               label: const Text('Видалити групу'),
             ),
           ],

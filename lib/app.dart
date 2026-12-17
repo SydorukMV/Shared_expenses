@@ -8,6 +8,8 @@ import 'data/repositories/auth_repository.dart';
 import 'data/repositories/groups_repository.dart';
 import 'data/repositories/profile_repository.dart';
 import 'data/repositories/settings_repository.dart';
+import 'data/repositories/storage_repository.dart';
+import 'data/repositories/users_repository.dart';
 import 'features/auth/bloc/auth_bloc.dart';
 import 'features/expenses/bloc/expenses_bloc.dart';
 import 'features/groups/bloc/groups_bloc.dart';
@@ -20,6 +22,8 @@ class SharedExpensesApp extends StatelessWidget {
     required this.authRepository,
     required this.profileRepository,
     required this.groupsRepository,
+    required this.usersRepository,
+    required this.storageRepository,
     required this.settingsRepository,
     required this.analytics,
   });
@@ -27,6 +31,8 @@ class SharedExpensesApp extends StatelessWidget {
   final AuthRepository authRepository;
   final ProfileRepository profileRepository;
   final GroupsRepository groupsRepository;
+  final UsersRepository usersRepository;
+  final StorageRepository storageRepository;
   final SettingsRepository settingsRepository;
   final AnalyticsService analytics;
 
@@ -37,6 +43,8 @@ class SharedExpensesApp extends StatelessWidget {
         RepositoryProvider.value(value: authRepository),
         RepositoryProvider.value(value: profileRepository),
         RepositoryProvider.value(value: groupsRepository),
+        RepositoryProvider.value(value: usersRepository),
+        RepositoryProvider.value(value: storageRepository),
         RepositoryProvider.value(value: settingsRepository),
         RepositoryProvider.value(value: analytics),
       ],
@@ -52,6 +60,9 @@ class SharedExpensesApp extends StatelessWidget {
             create: (_) => ProfileBloc(
               authRepository: authRepository,
               profileRepository: profileRepository,
+              usersRepository: usersRepository,
+              groupsRepository: groupsRepository,
+              storageRepository: storageRepository,
               analytics: analytics,
             )..add(const ProfileSubscriptionRequested()),
           ),

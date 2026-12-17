@@ -6,6 +6,7 @@ import '../../../core/utils/unique_id.dart';
 import '../../../data/models/expense.dart';
 import '../../../data/models/expense_group.dart';
 import '../../../data/models/settlement.dart';
+import '../../../data/repositories/data_failure.dart';
 import '../../../data/repositories/groups_repository.dart';
 import '../../../domain/group_summary.dart';
 
@@ -20,8 +21,6 @@ class GroupsBloc extends Bloc<GroupsEvent, GroupsState> {
       _onSubscriptionRequested,
       transformer: restartable(),
     );
-    on<GroupSaved>(_onGroupSaved);
-    on<GroupDeleted>(_onGroupDeleted);
     on<GroupDebtSettled>(_onDebtSettled);
   }
 
@@ -40,20 +39,20 @@ class GroupsBloc extends Bloc<GroupsEvent, GroupsState> {
     );
     await Future.wait([
       emit.forEach(
-        _groupsRepository.watchGroups(),
+        _groupsRepository.watchGroups(event.userId),
         onData: (groups) {
           _groups = groups;
           return _buildState();
         },
-        onError: (_, _) => state.copyWith(status: GroupsStatus.failure),
+        onError: _failureState,
       ),
       emit.forEach(
-        _groupsRepository.watchExpenses(),
+        _groupsRepository.watchExpenses(event.userId),
         onData: (expenses) {
           _expenses = expenses;
           return _buildState();
         },
-        onError: (_, _) => state.copyWith(status: GroupsStatus.failure),
+        onError: _failureState,
       ),
     ]);
   }
@@ -70,27 +69,31 @@ class GroupsBloc extends Bloc<GroupsEvent, GroupsState> {
     );
   }
 
-  Future<void> _onGroupSaved(GroupSaved event, Emitter<GroupsState> emit) {
-    return _groupsRepository.saveGroup(event.group);
-  }
-
-  Future<void> _onGroupDeleted(GroupDeleted event, Emitter<GroupsState> emit) {
-    return _groupsRepository.deleteGroup(event.groupId);
+  GroupsState _failureState(Object error, StackTrace stackTrace) {
+    return state.copyWith(
+      status: GroupsStatus.failure,
+      message: error is DataFailure ? error.message : null,
+    );
   }
 
   Future<void> _onDebtSettled(
     GroupDebtSettled event,
     Emitter<GroupsState> emit,
-  ) {
-    return _groupsRepository.addSettlement(
-      event.groupId,
-      Settlement(
-        id: createUniqueId(),
-        fromId: event.debt.from.id,
-        toId: event.debt.to.id,
-        amount: event.debt.amount,
-        date: DateTime.now(),
-      ),
-    );
+  ) async {
+    try {
+      await _groupsRepository.addSettlement(
+        event.groupId,
+        Settlement(
+          id: createUniqueId(),
+          fromId: event.debt.from.id,
+          toId: event.debt.to.id,
+          amount: event.debt.amount,
+          date: DateTime.now(),
+          createdBy: state.currentUserId,
+        ),
+      );
+    } on DataFailure catch (failure) {
+      emit(state.copyWith(message: failure.message));
+    }
   }
 }

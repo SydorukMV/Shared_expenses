@@ -22,12 +22,6 @@ final class ExpensesFilterChanged extends ExpensesEvent {
   final ExpenseFilter filter;
 }
 
-final class ExpenseSaved extends ExpensesEvent {
-  const ExpenseSaved(this.expense);
-
-  final Expense expense;
-}
-
 final class ExpenseDeleted extends ExpensesEvent {
   const ExpenseDeleted(this.expense);
 

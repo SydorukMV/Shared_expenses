@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../data/models/expense.dart';
 import '../../../data/models/expense_group.dart';
 import '../../../data/models/member.dart';
+import '../../../data/repositories/data_failure.dart';
 import '../../../data/repositories/groups_repository.dart';
 import '../models/expense_filter.dart';
 
@@ -21,7 +22,6 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
     );
     on<ExpensesQueryChanged>(_onQueryChanged);
     on<ExpensesFilterChanged>(_onFilterChanged);
-    on<ExpenseSaved>(_onExpenseSaved);
     on<ExpenseDeleted>(_onExpenseDeleted);
     on<ExpenseRestored>(_onExpenseRestored);
   }
@@ -48,20 +48,20 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
     );
     await Future.wait([
       emit.forEach(
-        _groupsRepository.watchGroups(),
+        _groupsRepository.watchGroups(event.userId),
         onData: (groups) {
           _groupsLoaded = true;
           return state.copyWith(status: _status, groups: groups);
         },
-        onError: (_, _) => state.copyWith(status: ExpensesStatus.failure),
+        onError: _failureState,
       ),
       emit.forEach(
-        _groupsRepository.watchExpenses(),
+        _groupsRepository.watchExpenses(event.userId),
         onData: (expenses) {
           _expensesLoaded = true;
           return state.copyWith(status: _status, expenses: expenses);
         },
-        onError: (_, _) => state.copyWith(status: ExpensesStatus.failure),
+        onError: _failureState,
       ),
     ]);
   }
@@ -80,24 +80,32 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
     emit(state.copyWith(filter: event.filter));
   }
 
-  Future<void> _onExpenseSaved(
-    ExpenseSaved event,
-    Emitter<ExpensesState> emit,
-  ) {
-    return _groupsRepository.saveExpense(event.expense);
+  ExpensesState _failureState(Object error, StackTrace stackTrace) {
+    return state.copyWith(
+      status: ExpensesStatus.failure,
+      message: error is DataFailure ? error.message : null,
+    );
   }
 
   Future<void> _onExpenseDeleted(
     ExpenseDeleted event,
     Emitter<ExpensesState> emit,
-  ) {
-    return _groupsRepository.deleteExpense(event.expense.id);
+  ) async {
+    try {
+      await _groupsRepository.deleteExpense(event.expense);
+    } on DataFailure catch (failure) {
+      emit(state.copyWith(message: failure.message));
+    }
   }
 
   Future<void> _onExpenseRestored(
     ExpenseRestored event,
     Emitter<ExpensesState> emit,
-  ) {
-    return _groupsRepository.saveExpense(event.expense);
+  ) async {
+    try {
+      await _groupsRepository.saveExpense(event.expense);
+    } on DataFailure catch (failure) {
+      emit(state.copyWith(message: failure.message));
+    }
   }
 }

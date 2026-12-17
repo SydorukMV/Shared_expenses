@@ -10,6 +10,7 @@ final class ExpensesState extends Equatable {
     this.expenses = const [],
     this.query = '',
     this.filter = const ExpenseFilter(),
+    this.message,
   });
 
   final ExpensesStatus status;
@@ -18,6 +19,7 @@ final class ExpensesState extends Equatable {
   final List<Expense> expenses;
   final String query;
   final ExpenseFilter filter;
+  final String? message;
 
   bool get isLoading =>
       status == ExpensesStatus.initial || status == ExpensesStatus.loading;
@@ -71,6 +73,7 @@ final class ExpensesState extends Equatable {
     List<Expense>? expenses,
     String? query,
     ExpenseFilter? filter,
+    String? message,
   }) {
     return ExpensesState(
       status: status ?? this.status,
@@ -79,6 +82,7 @@ final class ExpensesState extends Equatable {
       expenses: expenses ?? this.expenses,
       query: query ?? this.query,
       filter: filter ?? this.filter,
+      message: message,
     );
   }
 
@@ -90,5 +94,6 @@ final class ExpensesState extends Equatable {
     expenses,
     query,
     filter,
+    message,
   ];
 }

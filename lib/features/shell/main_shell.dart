@@ -72,16 +72,32 @@ class _MainShellState extends State<MainShell> {
       ),
     );
 
-    return BlocListener<ProfileBloc, ProfileState>(
-      listenWhen: (previous, current) =>
-          previous.status != current.status &&
-          (current.status == ProfileStatus.success ||
-              current.status == ProfileStatus.failure),
-      listener: (context, state) => showAppSnackBar(
-        context,
-        state.message ?? '',
-        isError: state.status == ProfileStatus.failure,
-      ),
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<ProfileBloc, ProfileState>(
+          listenWhen: (previous, current) =>
+              previous.status != current.status &&
+              (current.status == ProfileStatus.success ||
+                  current.status == ProfileStatus.failure),
+          listener: (context, state) => showAppSnackBar(
+            context,
+            state.message ?? '',
+            isError: state.status == ProfileStatus.failure,
+          ),
+        ),
+        BlocListener<GroupsBloc, GroupsState>(
+          listenWhen: (previous, current) =>
+              current.message != null && previous.message != current.message,
+          listener: (context, state) =>
+              showAppSnackBar(context, state.message!, isError: true),
+        ),
+        BlocListener<ExpensesBloc, ExpensesState>(
+          listenWhen: (previous, current) =>
+              current.message != null && previous.message != current.message,
+          listener: (context, state) =>
+              showAppSnackBar(context, state.message!, isError: true),
+        ),
+      ],
       child: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth < _wideLayoutWidth) {

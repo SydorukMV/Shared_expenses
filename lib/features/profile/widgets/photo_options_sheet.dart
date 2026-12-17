@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/routes/app_routes.dart';
+import '../../../core/utils/snackbars.dart';
 import '../../../data/models/app_user.dart';
 import '../bloc/profile_bloc.dart';
 
@@ -31,8 +33,20 @@ Future<void> showPhotoOptionsSheet(BuildContext context, AppUser user) {
             const SizedBox(height: AppSpacing.sm),
             ListTile(
               leading: const Icon(Icons.photo_library),
-              title: const Text('Вибрати фото'),
-              subtitle: const Text('Готові зображення або HTTPS-посилання'),
+              title: const Text('Вибрати з галереї'),
+              onTap: () => closeAnd(
+                () => _pickAndUpload(context, ImageSource.gallery),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera),
+              title: const Text('Зробити фото'),
+              onTap: () =>
+                  closeAnd(() => _pickAndUpload(context, ImageSource.camera)),
+            ),
+            ListTile(
+              leading: const Icon(Icons.face),
+              title: const Text('Готові зображення або посилання'),
               onTap: () => closeAnd(
                 () => Navigator.of(context).pushNamed(AppRoutes.changePhoto),
               ),
@@ -52,11 +66,57 @@ Future<void> showPhotoOptionsSheet(BuildContext context, AppUser user) {
                 onTap: () => closeAnd(() => _removePhoto(context)),
               ),
             ],
-            const SizedBox(height: AppSpacing.sm),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.xs,
+                AppSpacing.md,
+                AppSpacing.md,
+              ),
+              child: Text(
+                'JPEG або PNG до 5 МБ. Фото буде стиснуто до 512×512 пікселів',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ),
           ],
         ),
       );
     },
+  );
+}
+
+Future<void> _pickAndUpload(BuildContext context, ImageSource source) async {
+  final profileBloc = context.read<ProfileBloc>();
+  final XFile? image;
+  try {
+    image = await ImagePicker().pickImage(
+      source: source,
+      maxWidth: 512,
+      maxHeight: 512,
+      imageQuality: 85,
+      requestFullMetadata: false,
+    );
+  } on Exception {
+    if (context.mounted) {
+      showAppSnackBar(
+        context,
+        source == ImageSource.camera
+            ? 'Немає доступу до камери'
+            : 'Немає доступу до галереї',
+        isError: true,
+      );
+    }
+    return;
+  }
+  if (image == null) return;
+  final bytes = await image.readAsBytes();
+  profileBloc.add(
+    ProfilePhotoUploadRequested(
+      bytes,
+      source: source == ImageSource.camera ? 'camera' : 'gallery',
+    ),
   );
 }
 

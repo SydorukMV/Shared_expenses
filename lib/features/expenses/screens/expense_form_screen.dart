@@ -15,7 +15,7 @@ import '../../../data/models/split_method.dart';
 import '../../../domain/group_summary.dart';
 import '../../../domain/split_calculator.dart';
 import '../../groups/bloc/groups_bloc.dart';
-import '../bloc/expenses_bloc.dart';
+import '../bloc/expense_form_bloc.dart';
 
 class ExpenseFormScreen extends StatefulWidget {
   const ExpenseFormScreen({super.key, this.groupId, this.expenseId})
@@ -43,6 +43,9 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   late String _payerId;
   late SplitMethod _method;
   late Set<String> _selected;
+  late final ExpenseFormBloc _formBloc = ExpenseFormBloc(
+    groupsRepository: context.read(),
+  );
 
   List<Member> get _members => _summary?.group.members ?? const [];
 
@@ -90,6 +93,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
 
   @override
   void dispose() {
+    _formBloc.close();
     _titleController.dispose();
     _amountController.dispose();
     _commentController.dispose();
@@ -188,13 +192,30 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       split: _split,
       splitMethod: _method,
       comment: _commentController.text.trim(),
+      updatedBy: _userId,
     );
-    context.read<ExpensesBloc>().add(ExpenseSaved(expense));
-    showAppSnackBar(
-      context,
-      _expense == null ? 'Витрату додано' : 'Зміни збережено',
+    _formBloc.add(
+      _expense == null
+          ? ExpenseCreateRequested(expense)
+          : ExpenseUpdateRequested(expense),
     );
-    Navigator.of(context).pop();
+  }
+
+  void _onFormStateChanged(BuildContext context, ExpenseFormState state) {
+    switch (state) {
+      case ExpenseFormSuccess(:final action):
+        showAppSnackBar(
+          context,
+          action == ExpenseFormAction.create
+              ? 'Витрату додано'
+              : 'Зміни збережено',
+        );
+        Navigator.of(context).pop();
+      case ExpenseFormFailure(:final message):
+        showAppSnackBar(context, message, isError: true);
+      case ExpenseFormInitial() || ExpenseFormSubmitting():
+        break;
+    }
   }
 
   @override
@@ -215,6 +236,18 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       );
     }
 
+    return BlocProvider.value(
+      value: _formBloc,
+      child: BlocConsumer<ExpenseFormBloc, ExpenseFormState>(
+        listener: _onFormStateChanged,
+        builder: (context, formState) =>
+            _buildForm(context, appBar, formState.isSubmitting),
+      ),
+    );
+  }
+
+  Widget _buildForm(BuildContext context, AppBar appBar, bool isSaving) {
+    final isEditing = _expense != null;
     final theme = Theme.of(context);
     final shares = _shares;
 
@@ -363,7 +396,8 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
             const SizedBox(height: AppSpacing.md),
             PrimaryButton(
               label: isEditing ? 'Зберегти зміни' : 'Додати витрату',
-              onPressed: _save,
+              isLoading: isSaving,
+              onPressed: isSaving ? null : _save,
             ),
           ],
         ),

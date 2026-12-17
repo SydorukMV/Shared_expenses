@@ -10,18 +10,6 @@ final class GroupsSubscriptionRequested extends GroupsEvent {
   final String userId;
 }
 
-final class GroupSaved extends GroupsEvent {
-  const GroupSaved(this.group);
-
-  final ExpenseGroup group;
-}
-
-final class GroupDeleted extends GroupsEvent {
-  const GroupDeleted(this.groupId);
-
-  final String groupId;
-}
-
 final class GroupDebtSettled extends GroupsEvent {
   const GroupDebtSettled({required this.groupId, required this.debt});
 
