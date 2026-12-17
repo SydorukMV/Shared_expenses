@@ -1,0 +1,8 @@
+{
+  "APP_ENV": "dev",
+  "APP_NAME": "Shared Expenses Dev",
+  "SUPABASE_URL": "https://ygkfpqvrbgjzvkfqdnbm.supabase.co",
+  "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_rGfrGB4Vr6uxgFq4sx08dw_5ru9s98K",
+  "ANALYTICS_ENABLED": false,
+  "CRASHLYTICS_ENABLED": false
+}

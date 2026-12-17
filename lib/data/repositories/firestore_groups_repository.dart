@@ -64,9 +64,9 @@ class FirestoreGroupsRepository implements GroupsRepository {
       _groupsOf(userId),
       childQuery: (groupId) =>
           _expenses(groupId).orderBy('date', descending: true),
-      combine: (groups, expenses) => [
-        for (final group in groups) ...?expenses[group.id],
-      ]..sort((a, b) => b.date.compareTo(a.date)),
+      combine: (groups, expenses) =>
+          [for (final group in groups) ...?expenses[group.id]]
+            ..sort((a, b) => b.date.compareTo(a.date)),
     );
   }
 

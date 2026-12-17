@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'core/config/app_config.dart';
 import 'core/routes/app_routes.dart';
 import 'core/services/analytics_service.dart';
 import 'core/theme/app_theme.dart';
@@ -86,8 +87,18 @@ class _AppView extends StatelessWidget {
   Widget build(BuildContext context) {
     final themeMode = context.watch<ThemeCubit>().state;
     return MaterialApp(
-      title: 'Shared Expenses',
+      title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
+      builder: (context, child) {
+        final content = child ?? const SizedBox.shrink();
+        if (!AppConfig.isDev) return content;
+        return Banner(
+          message: 'DEV',
+          location: BannerLocation.topEnd,
+          color: Colors.deepOrange,
+          child: content,
+        );
+      },
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: themeMode,

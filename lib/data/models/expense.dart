@@ -31,11 +31,13 @@ class Expense extends Equatable {
       title: data['title'] as String,
       amount: data['amount'] as int,
       date: (data['date'] as Timestamp).toDate(),
-      category: ExpenseCategory.values.asNameMap()[data['category']] ??
+      category:
+          ExpenseCategory.values.asNameMap()[data['category']] ??
           ExpenseCategory.other,
       payerId: data['payerId'] as String,
       split: Map<String, int>.from(data['split'] as Map),
-      splitMethod: SplitMethod.values.asNameMap()[data['splitMethod']] ??
+      splitMethod:
+          SplitMethod.values.asNameMap()[data['splitMethod']] ??
           SplitMethod.equal,
       comment: data['comment'] as String? ?? '',
       updatedBy: data['updatedBy'] as String? ?? '',

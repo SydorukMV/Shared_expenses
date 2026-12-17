@@ -33,7 +33,8 @@ class ExpenseGroup extends Equatable {
       ],
       createdAt: (data['createdAt'] as Timestamp).toDate(),
       description: data['description'] as String? ?? '',
-      category: ExpenseCategory.values.asNameMap()[data['category']] ??
+      category:
+          ExpenseCategory.values.asNameMap()[data['category']] ??
           ExpenseCategory.other,
       currency: data['currency'] as String? ?? 'UAH',
     );

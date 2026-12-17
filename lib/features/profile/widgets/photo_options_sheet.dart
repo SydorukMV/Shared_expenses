@@ -34,9 +34,8 @@ Future<void> showPhotoOptionsSheet(BuildContext context, AppUser user) {
             ListTile(
               leading: const Icon(Icons.photo_library),
               title: const Text('Вибрати з галереї'),
-              onTap: () => closeAnd(
-                () => _pickAndUpload(context, ImageSource.gallery),
-              ),
+              onTap: () =>
+                  closeAnd(() => _pickAndUpload(context, ImageSource.gallery)),
             ),
             ListTile(
               leading: const Icon(Icons.photo_camera),

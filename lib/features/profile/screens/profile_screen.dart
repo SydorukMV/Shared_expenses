@@ -47,8 +47,7 @@ class ProfileScreen extends StatelessWidget {
           children: [
             Center(
               child: BlocSelector<ProfileBloc, ProfileState, bool>(
-                selector: (state) =>
-                    state.isInProgress(ProfileOperation.photo),
+                selector: (state) => state.isInProgress(ProfileOperation.photo),
                 builder: (context, isUploading) => Stack(
                   alignment: Alignment.center,
                   children: [
