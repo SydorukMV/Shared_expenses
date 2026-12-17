@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_spacing.dart';
-import '../../../core/di/app_scope.dart';
 import '../../../core/utils/snackbars.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/auth_failure.dart';
+import '../../../data/repositories/auth_repository.dart';
 
 class ResetLinkSentScreen extends StatefulWidget {
   const ResetLinkSentScreen({super.key});
@@ -20,7 +21,7 @@ class _ResetLinkSentScreenState extends State<ResetLinkSentScreen> {
     if (_isSending) return;
     setState(() => _isSending = true);
     try {
-      await AppScope.of(context).authRepository.sendPasswordResetEmail(email);
+      await context.read<AuthRepository>().sendPasswordResetEmail(email);
       if (mounted) showAppSnackBar(context, 'Лист надіслано ще раз');
     } on AuthFailure catch (failure) {
       if (mounted) showAppSnackBar(context, failure.message, isError: true);

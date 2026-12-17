@@ -1,78 +1,125 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_spacing.dart';
-import '../../../core/utils/snackbars.dart';
+import '../../../core/routes/app_routes.dart';
 import '../../../core/widgets/widgets.dart';
-import '../../../data/mock_data.dart';
+import '../bloc/groups_bloc.dart';
 
-class GroupsScreen extends StatelessWidget {
+class GroupsScreen extends StatefulWidget {
   const GroupsScreen({super.key});
 
   @override
+  State<GroupsScreen> createState() => _GroupsScreenState();
+}
+
+class _GroupsScreenState extends State<GroupsScreen> {
+  final _searchController = TextEditingController();
+  bool _isSearching = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _toggleSearch() {
+    setState(() {
+      _isSearching = !_isSearching;
+      if (!_isSearching) _searchController.clear();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final navigator = Navigator.of(context);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Групи'),
+        title: _isSearching
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'Пошук груп за назвою',
+                  border: InputBorder.none,
+                ),
+                onChanged: (_) => setState(() {}),
+              )
+            : const Text('Групи'),
         actions: [
           IconButton(
-            tooltip: 'Пошук',
-            icon: const Icon(Icons.search),
-            onPressed: () => showComingSoon(context),
+            tooltip: _isSearching ? 'Закрити пошук' : 'Пошук',
+            icon: Icon(_isSearching ? Icons.close : Icons.search),
+            onPressed: _toggleSearch,
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: null,
-        onPressed: () => showComingSoon(context),
+        onPressed: () => navigator.pushNamed(AppRoutes.newGroup),
         icon: const Icon(Icons.add),
         label: const Text('Нова група'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.sm,
-          AppSpacing.md,
-          96,
-        ),
-        children: [
-          for (final group in MockData.groups)
-            GroupCard(group: group, onTap: () => showComingSoon(context)),
-          const _BalanceHint(),
-        ],
-      ),
-    );
-  }
-}
-
-class _BalanceHint extends StatelessWidget {
-  const _BalanceHint();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainer,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.info, color: colors.onSurfaceVariant),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Text(
-              'Додатний баланс означає, що вам винні; від\'ємний — що ви винні '
-              'іншим учасникам групи.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
+      body: BlocBuilder<GroupsBloc, GroupsState>(
+        builder: (context, state) {
+          if (state.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (state.status == GroupsStatus.failure) {
+            return const Center(
+              child: EmptyState(
+                icon: Icons.cloud_off,
+                title: 'Не вдалося завантажити групи',
               ),
+            );
+          }
+          final query = _searchController.text.trim().toLowerCase();
+          final summaries = state.summaries
+              .where(
+                (summary) => summary.group.name.toLowerCase().contains(query),
+              )
+              .toList();
+          if (summaries.isEmpty) {
+            return Center(
+              child: EmptyState(
+                icon: query.isEmpty ? Icons.group_add : Icons.search_off,
+                title: query.isEmpty ? 'Груп ще немає' : 'Нічого не знайдено',
+                message: query.isEmpty
+                    ? 'Створіть групу й додайте учасників, щоб вести спільні витрати'
+                    : null,
+              ),
+            );
+          }
+          return ListView.builder(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.md,
+              96,
             ),
-          ),
-        ],
+            itemCount: summaries.length + 1,
+            itemBuilder: (context, index) {
+              if (index == summaries.length) {
+                return const InfoBanner(
+                  text:
+                      'Додатний баланс означає, що вам винні; від\'ємний — що ви '
+                      'винні іншим учасникам групи.',
+                );
+              }
+              final summary = summaries[index];
+              return GroupCard(
+                group: summary.group,
+                total: summary.total,
+                balance: summary.balanceOf(state.currentUserId),
+                onTap: () => navigator.pushNamed(
+                  AppRoutes.group,
+                  arguments: summary.group.id,
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }

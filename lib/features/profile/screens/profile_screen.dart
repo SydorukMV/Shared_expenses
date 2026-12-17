@@ -1,12 +1,16 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_spacing.dart';
-import '../../../core/di/app_scope.dart';
 import '../../../core/routes/app_routes.dart';
+import '../../../core/services/analytics_service.dart';
 import '../../../core/utils/snackbars.dart';
 import '../../../core/widgets/widgets.dart';
-import '../../auth/widgets/current_user_builder.dart';
+import '../../auth/bloc/auth_bloc.dart';
+import '../../settings/theme_cubit.dart';
+import '../../settings/theme_mode_sheet.dart';
+import '../widgets/current_user_builder.dart';
 import '../widgets/photo_options_sheet.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -21,11 +25,8 @@ class ProfileScreen extends StatelessWidget {
       confirmLabel: 'Вийти',
     );
     if (!confirmed || !context.mounted) return;
-    final scope = AppScope.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    await scope.authRepository.signOut();
-    scope.analytics.logLogout();
-    showMessengerSnackBar(messenger, 'Ви вийшли з облікового запису');
+    context.read<AnalyticsService>().logLogout();
+    context.read<AuthBloc>().add(const AuthLogoutRequested());
   }
 
   static void _throwTestError() {
@@ -54,7 +55,7 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
-              user.fullName,
+              user.displayName,
               textAlign: TextAlign.center,
               style: theme.textTheme.headlineSmall,
             ),
@@ -87,11 +88,13 @@ class ProfileScreen extends StatelessWidget {
             ),
             SettingsGroup(
               children: [
-                SettingsTile(
-                  icon: Icons.dark_mode,
-                  title: 'Тема',
-                  subtitle: 'Як у системі',
-                  onTap: () => showComingSoon(context),
+                BlocBuilder<ThemeCubit, ThemeMode>(
+                  builder: (context, themeMode) => SettingsTile(
+                    icon: themeMode.icon,
+                    title: 'Тема',
+                    subtitle: themeMode.label,
+                    onTap: () => showThemeModeSheet(context),
+                  ),
                 ),
                 SettingsTile(
                   icon: Icons.language,

@@ -12,39 +12,48 @@
 | 2 | Специфікація вимог і прототип інтерфейсу (поза репозиторієм) |
 | 3 | Базова структура застосунку та основні екрани без бізнес-логіки |
 | 4 | Firebase: Authentication, Analytics, Crashlytics; валідація форм |
+| 5 | BLoC, екрани груп і витрат, фільтри, SharedPreferences |
 
 Автентифікація працює через Firebase Authentication (email і пароль):
 реєстрація, вхід, відновлення пароля через електронну пошту, відновлення
 сеансу, вихід, редагування профілю, зміна фото (готові HTTPS-зображення
-або власне посилання) і зміна пароля. Групи та витрати поки hardcoded
-(`lib/data/mock_data.dart`).
+або власне посилання) і зміна пароля.
+
+Стан застосунку керується через `flutter_bloc`: `AuthBloc`, `LoginBloc`,
+`RegisterBloc`, `ProfileBloc`, `GroupsBloc`, `ExpensesBloc` і `ThemeCubit`.
+Групи, учасники, витрати й погашення боргів поки зберігаються в пам'яті
+(`MockGroupsRepository` з даними `lib/data/mock_data.dart`), але всі CRUD-
+операції, розрахунок часток, балансів і мінімального списку боргів уже
+працюють. Тема оформлення та email останнього входу зберігаються на
+пристрої через `shared_preferences`.
 
 ## Структура `lib/`
 
 ```
 lib/
-├── main.dart            точка входу, ініціалізація Firebase і Crashlytics
-├── app.dart             MaterialApp: теми, маршрути, спостерігач Analytics
+├── main.dart            точка входу, Firebase, Crashlytics, SharedPreferences
+├── app.dart             RepositoryProvider/BlocProvider, MaterialApp
 ├── firebase_options.dart конфігурація FlutterFire
 ├── core/                спільний код
 │   ├── constants/       відступи, готові фото профілю
-│   ├── di/              AppScope: доступ до репозиторіїв і сервісів
-│   ├── routes/          іменовані маршрути
+│   ├── routes/          іменовані маршрути з аргументами
 │   ├── services/        AnalyticsService
 │   ├── theme/           кольори та теми Material 3
-│   ├── utils/           форматування, валідатори, SnackBar
+│   ├── utils/           форматування сум і дат, валідатори, SnackBar
 │   └── widgets/         перевикористовувані віджети
 ├── data/
-│   ├── models/          моделі даних
-│   ├── repositories/    AuthRepository, ProfileRepository, AuthFailure
+│   ├── models/          користувач, учасник, група, витрата, платіж
+│   ├── repositories/    автентифікація, профіль, групи, налаштування
 │   └── mock_data.dart   тестові дані груп і витрат
-└── features/            екрани за функціональними розділами
-    ├── auth/
+├── domain/              розрахунок часток, балансів і боргів
+└── features/            екрани та BLoC за функціональними розділами
+    ├── auth/            bloc/, screens/
     ├── home/
-    ├── groups/
-    ├── expenses/
-    ├── profile/
-    └── shell/           нижня навігація
+    ├── groups/          bloc/, screens/, widgets/
+    ├── expenses/        bloc/, models/, screens/, widgets/
+    ├── profile/         bloc/, screens/, widgets/
+    ├── settings/        ThemeCubit, вибір теми
+    └── shell/           нижня та бічна навігація
 ```
 
 ## Запуск
@@ -52,4 +61,5 @@ lib/
 ```
 flutter pub get
 flutter run
+flutter test
 ```

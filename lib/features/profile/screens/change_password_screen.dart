@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_spacing.dart';
-import '../../../core/di/app_scope.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/snackbars.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/widgets.dart';
-import '../../../data/repositories/auth_failure.dart';
+import '../bloc/profile_bloc.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
   const ChangePasswordScreen({super.key});
@@ -21,7 +20,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   final _currentPasswordController = TextEditingController();
   final _newPasswordController = TextEditingController();
   final _confirmController = TextEditingController();
-  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -43,33 +41,28 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         )(value);
   }
 
-  Future<void> _changePassword() async {
-    if (_isLoading || !_formKey.currentState!.validate()) return;
-    final scope = AppScope.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
-
-    setState(() => _isLoading = true);
-    try {
-      await scope.profileRepository.changePassword(
+  void _changePassword() {
+    if (!_formKey.currentState!.validate()) return;
+    context.read<ProfileBloc>().add(
+      ProfilePasswordSubmitted(
         currentPassword: _currentPasswordController.text,
         newPassword: _newPasswordController.text,
-      );
-      scope.analytics.logPasswordChanged();
-      showMessengerSnackBar(messenger, 'Пароль змінено');
-      navigator.pop();
-    } on AuthFailure catch (failure) {
-      final message = failure.requiresRecentLogin
-          ? 'Сеанс застарів. Вийдіть і увійдіть повторно, щоб змінити пароль'
-          : 'Не вдалося змінити пароль. ${failure.message}';
-      showMessengerSnackBar(messenger, message, isError: true);
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    return BlocListener<ProfileBloc, ProfileState>(
+      listenWhen: (previous, current) =>
+          previous.status != current.status &&
+          current.isSuccessOf(ProfileOperation.password),
+      listener: (context, state) => Navigator.of(context).pop(),
+      child: _buildForm(context),
+    );
+  }
+
+  Widget _buildForm(BuildContext context) {
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -131,10 +124,14 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: AppSpacing.xl),
-            PrimaryButton(
-              label: 'Змінити пароль',
-              isLoading: _isLoading,
-              onPressed: _changePassword,
+            BlocSelector<ProfileBloc, ProfileState, bool>(
+              selector: (state) =>
+                  state.isInProgress(ProfileOperation.password),
+              builder: (context, isLoading) => PrimaryButton(
+                label: 'Змінити пароль',
+                isLoading: isLoading,
+                onPressed: _changePassword,
+              ),
             ),
             const SizedBox(height: AppSpacing.sm),
             TextButton(

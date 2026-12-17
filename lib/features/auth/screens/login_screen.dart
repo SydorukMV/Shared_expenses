@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_spacing.dart';
-import '../../../core/di/app_scope.dart';
 import '../../../core/routes/app_routes.dart';
-import '../../../core/utils/snackbars.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/widgets.dart';
-import '../../../data/repositories/auth_failure.dart';
+import '../../../data/repositories/settings_repository.dart';
+import '../bloc/login_bloc.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -17,9 +17,10 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
+  late final _emailController = TextEditingController(
+    text: context.read<SettingsRepository>().lastEmail,
+  );
   final _passwordController = TextEditingController();
-  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -28,29 +29,14 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  Future<void> _signIn() async {
-    if (_isLoading || !_formKey.currentState!.validate()) return;
-    final scope = AppScope.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final email = _emailController.text.trim();
-
-    setState(() => _isLoading = true);
-    try {
-      await scope.authRepository.signIn(
-        email: email,
+  void _signIn() {
+    if (!_formKey.currentState!.validate()) return;
+    context.read<LoginBloc>().add(
+      LoginSubmitted(
+        email: _emailController.text.trim(),
         password: _passwordController.text,
-      );
-      scope.analytics.logLogin();
-      showMessengerSnackBar(messenger, 'Вхід виконано: $email');
-    } on AuthFailure catch (failure) {
-      showMessengerSnackBar(
-        messenger,
-        'Не вдалося увійти. ${failure.message}',
-        isError: true,
-      );
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
+      ),
+    );
   }
 
   @override
@@ -101,10 +87,13 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            PrimaryButton(
-              label: 'Увійти',
-              isLoading: _isLoading,
-              onPressed: _signIn,
+            BlocSelector<LoginBloc, LoginState, bool>(
+              selector: (state) => state is LoginLoading,
+              builder: (context, isLoading) => PrimaryButton(
+                label: 'Увійти',
+                isLoading: isLoading,
+                onPressed: _signIn,
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
             Wrap(

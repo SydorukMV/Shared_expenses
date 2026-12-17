@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_spacing.dart';
-import '../../../core/di/app_scope.dart';
 import '../../../core/routes/app_routes.dart';
-import '../../../core/utils/snackbars.dart';
 import '../../../data/models/app_user.dart';
-import '../../../data/repositories/auth_failure.dart';
+import '../bloc/profile_bloc.dart';
 
 Future<void> showPhotoOptionsSheet(BuildContext context, AppUser user) {
   return showModalBottomSheet<void>(
@@ -78,14 +77,8 @@ void _showPhoto(BuildContext context, String url) {
   );
 }
 
-Future<void> _removePhoto(BuildContext context) async {
-  final scope = AppScope.of(context);
-  final messenger = ScaffoldMessenger.of(context);
-  try {
-    await scope.profileRepository.updatePhotoUrl(null);
-    scope.analytics.logProfilePhotoChanged('removed');
-    showMessengerSnackBar(messenger, 'Фото профілю видалено');
-  } on AuthFailure catch (failure) {
-    showMessengerSnackBar(messenger, failure.message, isError: true);
-  }
+void _removePhoto(BuildContext context) {
+  context.read<ProfileBloc>().add(
+    const ProfilePhotoSubmitted(null, source: 'removed'),
+  );
 }

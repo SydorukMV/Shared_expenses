@@ -1,4 +1,6 @@
-class AppUser {
+import 'package:equatable/equatable.dart';
+
+class AppUser extends Equatable {
   const AppUser({
     required this.uid,
     required this.fullName,
@@ -11,6 +13,11 @@ class AppUser {
   final String email;
   final String? photoUrl;
 
+  String get displayName {
+    if (fullName.trim().isNotEmpty) return fullName.trim();
+    return email.split('@').first;
+  }
+
   String get initials {
     final letters = fullName
         .split(' ')
@@ -21,4 +28,7 @@ class AppUser {
     if (letters.isNotEmpty) return letters;
     return email.isEmpty ? '?' : email[0].toUpperCase();
   }
+
+  @override
+  List<Object?> get props => [uid, fullName, email, photoUrl];
 }

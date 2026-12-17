@@ -8,20 +8,19 @@ class ExpenseTile extends StatelessWidget {
   const ExpenseTile({
     super.key,
     required this.expense,
-    this.showDate = true,
+    required this.subtitle,
+    required this.myShare,
     this.onTap,
   });
 
   final Expense expense;
-  final bool showDate;
+  final String subtitle;
+  final int myShare;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final subtitle = showDate
-        ? '${expense.groupName} · ${formatShortDate(expense.date)}'
-        : expense.groupName;
 
     return ListTile(
       contentPadding: EdgeInsets.zero,
@@ -39,7 +38,9 @@ class ExpenseTile extends StatelessWidget {
             ),
           ),
           Text(
-            'частка ${formatMoney(expense.myShare)}',
+            myShare == 0
+                ? 'без вашої частки'
+                : 'частка ${formatMoney(myShare)}',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

@@ -1,4 +1,5 @@
 import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:flutter/widgets.dart';
 
 class AnalyticsService {
   AnalyticsService({FirebaseAnalytics? analytics})
@@ -6,7 +7,7 @@ class AnalyticsService {
 
   final FirebaseAnalytics _analytics;
 
-  late final FirebaseAnalyticsObserver observer = FirebaseAnalyticsObserver(
+  late final NavigatorObserver observer = FirebaseAnalyticsObserver(
     analytics: _analytics,
   );
 

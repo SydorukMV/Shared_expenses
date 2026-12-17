@@ -1,58 +1,79 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_spacing.dart';
-import '../../../core/di/app_scope.dart';
+import '../../../core/services/analytics_service.dart';
 import '../../../core/utils/snackbars.dart';
 import '../../../core/widgets/widgets.dart';
-import '../../../data/models/app_user.dart';
 import '../../shell/main_shell.dart';
+import '../bloc/auth_bloc.dart';
+import '../bloc/login_bloc.dart';
 import 'login_screen.dart';
 
-class AuthGate extends StatefulWidget {
+class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
   @override
-  State<AuthGate> createState() => _AuthGateState();
-}
-
-class _AuthGateState extends State<AuthGate> {
-  StreamSubscription<AppUser?>? _subscription;
-  AppUser? _user;
-  bool _isRestoring = true;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _subscription ??= AppScope.of(context).authRepository
-        .authStateChanges()
-        .listen(_onAuthStateChanged);
-  }
-
-  @override
-  void dispose() {
-    _subscription?.cancel();
-    super.dispose();
-  }
-
-  void _onAuthStateChanged(AppUser? user) {
-    if (_isRestoring && user != null) {
-      showAppSnackBar(context, 'Сеанс відновлено. Ви увійшли як ${user.email}');
-    }
-    AppScope.of(context).analytics.logScreen(user == null ? 'login' : 'home');
-    setState(() {
-      _user = user;
-      _isRestoring = false;
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final user = _user;
-    if (_isRestoring) return const _SessionRestoreView();
-    if (user == null) return const LoginScreen();
-    return MainShell(key: ValueKey(user.uid));
+    return BlocProvider(
+      create: (context) => LoginBloc(
+        authRepository: context.read(),
+        settingsRepository: context.read(),
+        analytics: context.read(),
+      ),
+      child: MultiBlocListener(
+        listeners: [
+          BlocListener<AuthBloc, AuthState>(
+            listenWhen: (previous, current) =>
+                previous.status != current.status,
+            listener: (context, state) {
+              final isSignedIn = state.status == AuthStatus.authenticated;
+              context.read<AnalyticsService>().logScreen(
+                isSignedIn ? 'home' : 'login',
+              );
+            },
+          ),
+          BlocListener<AuthBloc, AuthState>(
+            listenWhen: (previous, current) =>
+                previous.status == AuthStatus.unknown &&
+                current.status == AuthStatus.authenticated,
+            listener: (context, state) => showAppSnackBar(
+              context,
+              'Сеанс відновлено. Ви увійшли як ${state.user!.email}',
+            ),
+          ),
+          BlocListener<AuthBloc, AuthState>(
+            listenWhen: (previous, current) =>
+                previous.status == AuthStatus.authenticated &&
+                current.status == AuthStatus.unauthenticated,
+            listener: (context, state) =>
+                showAppSnackBar(context, 'Ви вийшли з облікового запису'),
+          ),
+          BlocListener<LoginBloc, LoginState>(
+            listener: (context, state) {
+              switch (state) {
+                case LoginSuccess(:final email):
+                  showAppSnackBar(context, 'Вхід виконано: $email');
+                case LoginFailure(:final message):
+                  showAppSnackBar(context, message, isError: true);
+                case LoginInitial() || LoginLoading():
+                  break;
+              }
+            },
+          ),
+        ],
+        child: BlocBuilder<AuthBloc, AuthState>(
+          builder: (context, state) => switch (state.status) {
+            AuthStatus.unknown => const _SessionRestoreView(),
+            AuthStatus.unauthenticated => const LoginScreen(),
+            AuthStatus.authenticated => MainShell(
+              key: ValueKey(state.user!.uid),
+              userId: state.user!.uid,
+            ),
+          },
+        ),
+      ),
+    );
   }
 }
 

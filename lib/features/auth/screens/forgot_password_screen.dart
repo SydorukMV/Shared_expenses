@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_spacing.dart';
-import '../../../core/di/app_scope.dart';
 import '../../../core/routes/app_routes.dart';
+import '../../../core/services/analytics_service.dart';
 import '../../../core/utils/snackbars.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/auth_failure.dart';
+import '../../../data/repositories/auth_repository.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -28,13 +30,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   Future<void> _sendLink() async {
     if (_isLoading || !_formKey.currentState!.validate()) return;
-    final scope = AppScope.of(context);
+    final authRepository = context.read<AuthRepository>();
+    final analytics = context.read<AnalyticsService>();
     final email = _emailController.text.trim();
 
     setState(() => _isLoading = true);
     try {
-      await scope.authRepository.sendPasswordResetEmail(email);
-      scope.analytics.logPasswordResetRequested();
+      await authRepository.sendPasswordResetEmail(email);
+      analytics.logPasswordResetRequested();
       if (!mounted) return;
       Navigator.of(context)
           .pushReplacementNamed(AppRoutes.resetLinkSent, arguments: email);

@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'formatters.dart';
+
 abstract final class Validators {
   static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
@@ -45,6 +47,16 @@ abstract final class Validators {
     String message,
   ) {
     return (value) => value == other.text ? message : null;
+  }
+
+  static String? amount(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return 'Введіть суму';
+    final amount = parseMoney(text);
+    if (amount == null) return 'Некоректна сума';
+    if (amount <= 0) return 'Сума має бути більшою за нуль';
+    if (amount > 100000000) return 'Сума не може перевищувати 1 000 000 грн';
+    return null;
   }
 
   static String? httpsUrl(String? value) {

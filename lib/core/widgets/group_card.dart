@@ -7,14 +7,22 @@ import '../utils/formatters.dart';
 import 'category_icon.dart';
 
 class GroupCard extends StatelessWidget {
-  const GroupCard({super.key, required this.group, this.onTap});
+  const GroupCard({
+    super.key,
+    required this.group,
+    required this.total,
+    required this.balance,
+    this.onTap,
+  });
 
   final ExpenseGroup group;
+  final int total;
+  final int balance;
   final VoidCallback? onTap;
 
   String get _status {
-    if (group.balance > 0) return 'Вам винні ${formatMoney(group.balance)}';
-    if (group.balance < 0) return 'Ви винні ${formatMoney(-group.balance)}';
+    if (balance > 0) return 'Вам винні ${formatMoney(balance)}';
+    if (balance < 0) return 'Ви винні ${formatMoney(-balance)}';
     return 'Усі розрахунки завершено';
   }
 
@@ -44,7 +52,7 @@ class GroupCard extends StatelessWidget {
                   children: [
                     Text(group.name, style: theme.textTheme.titleMedium),
                     Text(
-                      '${formatMembers(group.membersCount)} · ${formatMoney(group.totalAmount)}',
+                      '${formatMembers(group.members.length)} · ${formatMoney(total)}',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
@@ -52,7 +60,7 @@ class GroupCard extends StatelessWidget {
                     Text(
                       _status,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.balanceColor(group.balance),
+                        color: colors.balanceColor(balance),
                         fontWeight: FontWeight.w600,
                       ),
                     ),

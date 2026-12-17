@@ -6,9 +6,15 @@ import '../utils/formatters.dart';
 import 'category_icon.dart';
 
 class GroupTile extends StatelessWidget {
-  const GroupTile({super.key, required this.group, this.onTap});
+  const GroupTile({
+    super.key,
+    required this.group,
+    required this.balance,
+    this.onTap,
+  });
 
   final ExpenseGroup group;
+  final int balance;
   final VoidCallback? onTap;
 
   @override
@@ -22,11 +28,11 @@ class GroupTile extends StatelessWidget {
         circular: false,
       ),
       title: Text(group.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(formatMembers(group.membersCount)),
+      subtitle: Text(formatMembers(group.members.length)),
       trailing: Text(
-        formatMoney(group.balance, signed: true),
+        formatMoney(balance, signed: true),
         style: theme.textTheme.titleMedium?.copyWith(
-          color: theme.colorScheme.balanceColor(group.balance),
+          color: theme.colorScheme.balanceColor(balance),
           fontWeight: FontWeight.w600,
         ),
       ),

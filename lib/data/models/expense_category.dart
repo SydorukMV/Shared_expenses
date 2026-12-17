@@ -21,13 +21,20 @@ enum ExpenseCategory {
     Color(0xFFEFE29C),
     Color(0xFF363000),
   ),
+  entertainment(
+    'Розваги',
+    Icons.theater_comedy,
+    Color(0xFFE9DDFF),
+    Color(0xFF22005D),
+  ),
   trip('Подорожі', Icons.landscape, Color(0xFFB9F0D0), Color(0xFF00391C)),
   celebration(
     'Свята й подарунки',
     Icons.cake,
     Color(0xFFFFD9E2),
     Color(0xFF5D1133),
-  );
+  ),
+  other('Інше', Icons.receipt_long, Color(0xFFDCE4E1), Color(0xFF3F4947));
 
   const ExpenseCategory(
     this.label,

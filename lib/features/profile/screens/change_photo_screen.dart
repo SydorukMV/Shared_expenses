@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/profile_photos.dart';
-import '../../../core/di/app_scope.dart';
 import '../../../core/utils/snackbars.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/app_user.dart';
-import '../../../data/repositories/auth_failure.dart';
+import '../bloc/profile_bloc.dart';
 
 class ChangePhotoScreen extends StatefulWidget {
   const ChangePhotoScreen({super.key});
@@ -19,11 +19,10 @@ class ChangePhotoScreen extends StatefulWidget {
 class _ChangePhotoScreenState extends State<ChangePhotoScreen> {
   final _formKey = GlobalKey<FormState>();
   final _urlController = TextEditingController();
-  late final AppUser _user = AppScope.of(context).authRepository.currentUser!;
+  late final AppUser _user = context.read<ProfileBloc>().state.user!;
   late String? _selectedUrl = _user.photoUrl;
   String _source = 'preset';
   bool _isCheckingUrl = false;
-  bool _isSaving = false;
 
   @override
   void dispose() {
@@ -67,27 +66,24 @@ class _ChangePhotoScreenState extends State<ChangePhotoScreen> {
     }
   }
 
-  Future<void> _save() async {
-    if (_isSaving) return;
-    final scope = AppScope.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
-
-    setState(() => _isSaving = true);
-    try {
-      await scope.profileRepository.updatePhotoUrl(_selectedUrl);
-      scope.analytics.logProfilePhotoChanged(_source);
-      showMessengerSnackBar(messenger, 'Фото профілю оновлено');
-      navigator.pop();
-    } on AuthFailure catch (failure) {
-      showMessengerSnackBar(messenger, failure.message, isError: true);
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
-    }
+  void _save() {
+    context.read<ProfileBloc>().add(
+      ProfilePhotoSubmitted(_selectedUrl, source: _source),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    return BlocListener<ProfileBloc, ProfileState>(
+      listenWhen: (previous, current) =>
+          previous.status != current.status &&
+          current.isSuccessOf(ProfileOperation.photo),
+      listener: (context, state) => Navigator.of(context).pop(),
+      child: _buildForm(context),
+    );
+  }
+
+  Widget _buildForm(BuildContext context) {
     final theme = Theme.of(context);
     final hasChanges = _selectedUrl != null && _selectedUrl != _user.photoUrl;
 
@@ -142,10 +138,13 @@ class _ChangePhotoScreenState extends State<ChangePhotoScreen> {
               label: const Text('Попередній перегляд'),
             ),
             const SizedBox(height: AppSpacing.xl),
-            PrimaryButton(
-              label: 'Зберегти фото',
-              isLoading: _isSaving,
-              onPressed: hasChanges ? _save : null,
+            BlocSelector<ProfileBloc, ProfileState, bool>(
+              selector: (state) => state.isInProgress(ProfileOperation.photo),
+              builder: (context, isLoading) => PrimaryButton(
+                label: 'Зберегти фото',
+                isLoading: isLoading,
+                onPressed: hasChanges ? _save : null,
+              ),
             ),
           ],
         ),

@@ -1,25 +1,53 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_spacing.dart';
-import '../../../core/di/app_scope.dart';
 import '../../../core/utils/snackbars.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/widgets.dart';
-import '../../../data/repositories/auth_failure.dart';
+import '../bloc/register_bloc.dart';
 
-class RegisterScreen extends StatefulWidget {
+class RegisterScreen extends StatelessWidget {
   const RegisterScreen({super.key});
 
   @override
-  State<RegisterScreen> createState() => _RegisterScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) => RegisterBloc(
+        authRepository: context.read(),
+        settingsRepository: context.read(),
+        analytics: context.read(),
+      ),
+      child: BlocListener<RegisterBloc, RegisterState>(
+        listener: (context, state) {
+          switch (state) {
+            case RegisterSuccess():
+              showAppSnackBar(context, 'Обліковий запис створено');
+              Navigator.of(context).popUntil((route) => route.isFirst);
+            case RegisterFailure(:final message):
+              showAppSnackBar(context, message, isError: true);
+            case RegisterInitial() || RegisterLoading():
+              break;
+          }
+        },
+        child: const _RegisterView(),
+      ),
+    );
+  }
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _RegisterView extends StatefulWidget {
+  const _RegisterView();
+
+  @override
+  State<_RegisterView> createState() => _RegisterViewState();
+}
+
+class _RegisterViewState extends State<_RegisterView> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -29,31 +57,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  Future<void> _register() async {
-    if (_isLoading || !_formKey.currentState!.validate()) return;
-    final scope = AppScope.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
-
-    setState(() => _isLoading = true);
-    try {
-      await scope.authRepository.signUp(
+  void _register() {
+    if (!_formKey.currentState!.validate()) return;
+    context.read<RegisterBloc>().add(
+      RegisterSubmitted(
         fullName: _nameController.text.trim(),
         email: _emailController.text.trim(),
         password: _passwordController.text,
-      );
-      scope.analytics.logSignUp();
-      showMessengerSnackBar(messenger, 'Обліковий запис створено');
-      navigator.popUntil((route) => route.isFirst);
-    } on AuthFailure catch (failure) {
-      showMessengerSnackBar(
-        messenger,
-        'Не вдалося зареєструватися. ${failure.message}',
-        isError: true,
-      );
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
+      ),
+    );
   }
 
   @override
@@ -112,10 +124,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            PrimaryButton(
-              label: 'Створити обліковий запис',
-              isLoading: _isLoading,
-              onPressed: _register,
+            BlocSelector<RegisterBloc, RegisterState, bool>(
+              selector: (state) => state is RegisterLoading,
+              builder: (context, isLoading) => PrimaryButton(
+                label: 'Створити обліковий запис',
+                isLoading: isLoading,
+                onPressed: _register,
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
             Wrap(

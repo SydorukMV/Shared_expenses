@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_spacing.dart';
-import '../../../core/utils/snackbars.dart';
+import '../../../core/routes/app_routes.dart';
 import '../../../core/widgets/widgets.dart';
-import '../../../data/mock_data.dart';
-import '../../auth/widgets/current_user_builder.dart';
+import '../../expenses/bloc/expenses_bloc.dart';
+import '../../groups/bloc/groups_bloc.dart';
+import '../../profile/widgets/current_user_builder.dart';
 import '../../shell/main_shell.dart';
 import '../widgets/balance_summary_card.dart';
 
@@ -16,6 +18,8 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final navigator = Navigator.of(context);
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Головна'),
@@ -34,39 +38,77 @@ class HomeScreen extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: null,
-        onPressed: () => showComingSoon(context),
+        onPressed: () => navigator.pushNamed(AppRoutes.newGroup),
         icon: const Icon(Icons.add),
         label: const Text('Нова група'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.sm,
-          AppSpacing.md,
-          96,
-        ),
-        children: [
-          const BalanceSummaryCard(
-            owedToMe: MockData.owedToMe,
-            iOwe: MockData.iOwe,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          SectionHeader(
-            title: 'Мої групи',
-            actionLabel: 'Усі',
-            onAction: () => onOpenTab(MainTab.groups),
-          ),
-          for (final group in MockData.groups)
-            GroupTile(group: group, onTap: () => showComingSoon(context)),
-          const SizedBox(height: AppSpacing.sm),
-          SectionHeader(
-            title: 'Останні витрати',
-            actionLabel: 'Усі',
-            onAction: () => onOpenTab(MainTab.expenses),
-          ),
-          for (final expense in MockData.expenses.take(_recentExpensesCount))
-            ExpenseTile(expense: expense, onTap: () => showComingSoon(context)),
-        ],
+      body: BlocBuilder<GroupsBloc, GroupsState>(
+        builder: (context, groupsState) {
+          if (groupsState.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final userId = groupsState.currentUserId;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.md,
+              96,
+            ),
+            children: [
+              BalanceSummaryCard(
+                owedToMe: groupsState.owedToMe,
+                iOwe: groupsState.iOwe,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              SectionHeader(
+                title: 'Мої групи',
+                actionLabel: 'Усі',
+                onAction: () => onOpenTab(MainTab.groups),
+              ),
+              if (groupsState.summaries.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: Text(
+                    'Створіть першу групу, щоб вести спільні витрати',
+                  ),
+                ),
+              for (final summary in groupsState.summaries)
+                GroupTile(
+                  group: summary.group,
+                  balance: summary.balanceOf(userId),
+                  onTap: () => navigator.pushNamed(
+                    AppRoutes.group,
+                    arguments: summary.group.id,
+                  ),
+                ),
+              const SizedBox(height: AppSpacing.sm),
+              SectionHeader(
+                title: 'Останні витрати',
+                actionLabel: 'Усі',
+                onAction: () => onOpenTab(MainTab.expenses),
+              ),
+              BlocBuilder<ExpensesBloc, ExpensesState>(
+                builder: (context, expensesState) => Column(
+                  children: [
+                    for (final expense in expensesState.latestExpenses(
+                      _recentExpensesCount,
+                    ))
+                      ExpenseTile(
+                        expense: expense,
+                        subtitle: expensesState.groupName(expense.groupId),
+                        myShare: expense.shareOf(userId),
+                        onTap: () => navigator.pushNamed(
+                          AppRoutes.expense,
+                          arguments: expense.id,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
