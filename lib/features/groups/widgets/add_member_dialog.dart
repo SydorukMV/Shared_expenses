@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/utils/input_formatters.dart';
 import '../../../core/utils/unique_id.dart';
 import '../../../core/utils/validators.dart';
 import '../../../data/models/member.dart';
@@ -77,6 +78,8 @@ class _AddMemberDialogState extends State<_AddMemberDialog> {
           controller: _controller,
           autofocus: true,
           textInputAction: TextInputAction.done,
+          autocorrect: false,
+          inputFormatters: [InputFormatters.emailOrName],
           decoration: const InputDecoration(
             labelText: 'Email або ім\'я',
             helperText:

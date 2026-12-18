@@ -257,12 +257,10 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
         key: _formKey,
         child: FormPageBody(
           children: [
-            TextFormField(
+            AppTextField(
               controller: _titleController,
+              label: 'Назва *',
               maxLength: 60,
-              textInputAction: TextInputAction.next,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              decoration: const InputDecoration(labelText: 'Назва *'),
               validator: Validators.notEmpty('Введіть назву витрати'),
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -270,16 +268,14 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: TextFormField(
+                  child: AppTextField(
                     controller: _amountController,
+                    label: 'Сума *',
+                    suffixText: 'грн',
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
-                    decoration: const InputDecoration(
-                      labelText: 'Сума *',
-                      suffixText: 'грн',
-                    ),
+                    textInputAction: TextInputAction.done,
                     validator: Validators.amount,
                     onChanged: (_) => setState(() {}),
                   ),

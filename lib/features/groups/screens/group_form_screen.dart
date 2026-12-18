@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/routes/app_routes.dart';
+import '../../../core/utils/input_formatters.dart';
 import '../../../core/utils/snackbars.dart';
 import '../../../core/utils/unique_id.dart';
 import '../../../core/utils/validators.dart';
@@ -212,15 +213,11 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextFormField(
+                AppTextField(
                   controller: _nameController,
+                  label: 'Назва групи *',
+                  helperText: 'Обов\'язкове поле',
                   maxLength: 40,
-                  textInputAction: TextInputAction.next,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  decoration: const InputDecoration(
-                    labelText: 'Назва групи *',
-                    helperText: 'Обов\'язкове поле',
-                  ),
                   validator: Validators.notEmpty('Введіть назву групи'),
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -288,6 +285,8 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
             child: TextFormField(
               controller: _memberController,
               textInputAction: TextInputAction.done,
+              autocorrect: false,
+              inputFormatters: [InputFormatters.emailOrName],
               decoration: InputDecoration(
                 labelText: 'Додати учасника',
                 hintText: 'Email або ім\'я',
